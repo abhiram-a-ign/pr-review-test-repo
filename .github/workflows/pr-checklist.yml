@@ -1,0 +1,41 @@
+name: PR Checklist Validation
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  validate-checklist:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate PR checklist
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.pull_request.body || "";
+
+            const requiredChecks = [
+              "All changes have been reviewed using LLM-based tools",
+              "Code complies with project coding style guidelines",
+              "Common issues script has been executed",
+              "Code is self-reviewed by the author",
+              "I will respond to every reviewer comment",
+              "I will not mark review comments as resolved"
+            ];
+
+            let missing = [];
+
+            for (const check of requiredChecks) {
+              const regex = new RegExp(`- \\[(x|X)\\] .*${check}`, "i");
+              if (!regex.test(body)) {
+                missing.push(`- [ ] ${check}`);
+              }
+            }
+
+            if (missing.length > 0) {
+              core.setFailed(
+                "The following checklist items are not completed:\n\n" +
+                missing.join("\n")
+              );
+            }
